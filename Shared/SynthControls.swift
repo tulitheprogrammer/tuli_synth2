@@ -132,6 +132,17 @@ private func shiftHeld() -> Bool {
 private struct Learnable: ViewModifier {
     @ObservedObject var model: SynthModel
     let id: Int
+    /// This control's last arming press.
+    @State private var lastPress: Date?
+    @State private var pressing = false
+
+    private static var doubleClickInterval: TimeInterval {
+        #if os(macOS)
+        return NSEvent.doubleClickInterval
+        #else
+        return 0.35
+        #endif
+    }
 
     func body(content: Content) -> some View {
         content
@@ -153,10 +164,26 @@ private struct Learnable: ViewModifier {
                     }
                     .padding(-3)
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { model.learnUnlearn(id) }
-                    .onTapGesture { model.learnSelect(id) }
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            guard !pressing else { return }
+                            pressing = true
+                            press()
+                        }
+                        .onEnded { _ in pressing = false })
                 }
             }
+    }
+
+    private func press() {
+        let now = Date()
+        model.learnSelect(id)
+        if let last = lastPress, now.timeIntervalSince(last) < Self.doubleClickInterval {
+            lastPress = nil
+            model.learnUnlearn(id)
+        } else {
+            lastPress = now
+        }
     }
 }
 
@@ -329,6 +356,10 @@ private struct KnobFace: View {
                 dial.translateBy(x: c.x, y: c.y)
                 dial.rotate(by: .degrees(-140 + 280 * frac))
                 let h = sz * 0.36
+                // A 1-2 px dial steps visibly while it turns above 100 %:
+                // feather it about halfway to the old stretched look.
+                let feather = Self.dialFeather(scale)
+                if feather > 0 { dial.addFilter(.blur(radius: feather)) }
                 dial.fill(Path(roundedRect: CGRect(x: -1 * scale, y: -sz * 0.24 - h / 2,
                                                    width: 2 * scale, height: h), cornerRadius: 1 * scale),
                           with: .color(theme.knobDial))
@@ -336,6 +367,12 @@ private struct KnobFace: View {
         }
         .frame(width: side, height: side)
         .frame(width: sz, height: sz)
+    }
+
+    /// 0 at 100 %, 0.10 at 150 %, 0.12 at 200 %: about half the stretched
+    /// edge's softness (0.15 ~ all of it at 200 %).
+    static func dialFeather(_ scale: CGFloat) -> CGFloat {
+        scale > 1 ? 0.14 * (scale * scale - 1).squareRoot() / scale : 0
     }
 }
 
