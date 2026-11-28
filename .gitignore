@@ -22,3 +22,7 @@ Windows_Build/build-*/
 lat.md/.cache/
 lat.md/node_modules/
 Linux_Build/build.*.log
+# Agent-session state written into the checkout by tooling (not repo content):
+# it is rewritten by background processes and must never be committed.
+.lore.json
+.lore.md
