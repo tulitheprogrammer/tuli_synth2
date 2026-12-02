@@ -13,10 +13,11 @@ Versions repeat across builds (upstream ships 1.1.5 build 9, then 1.1.5 build
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); there are no git
 tags, so there are no compare links.
 
-## Unreleased (on top of 1.1.9 build 18)
+## Unreleased (on top of 1.1.10 build 19)
 
 ### Features
 
+- **CHANGELOG**: regenerate for 1.1.9 and the fork's unreleased work **(fork)**
 - hide filtered patches; add an all-patches view **(fork)**
 - make the browser actually read the library JSON **(fork)**
 - scale the editor geometrically (crisp text at any UI size) **(fork)**
@@ -39,6 +40,7 @@ tags, so there are no compare links.
 
 ### Internal
 
+- **gitignore**: agent-session state (.lore.json / .lore.md) **(fork)**
 - **README**: put the macOS / iPad-only warning at the top **(fork)**
 - **README**: credit the upstream author, and describe the fork's additions as UX **(fork)**
 - **README**: pictures for the fork's additions **(fork)**
@@ -50,6 +52,13 @@ tags, so there are no compare links.
 - keep the build script from choking on its own log **(fork)**
 - **README**: tighter wording for the patch filter bullet **(fork)**
 - document the library browser's categories, stars and tags **(fork)**
+
+## [1.1.10] - 2026-11-29 · build 19
+
+### Features
+
+- editor size per instance, in the host session
+- **Windows editor**: support HiDPI scale, stop growing on every open in Cubase
 
 ## [1.1.9] - 2026-11-27 · build 18
 
