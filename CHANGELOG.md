@@ -13,7 +13,7 @@ Versions repeat across builds (upstream ships 1.1.5 build 9, then 1.1.5 build
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); there are no git
 tags, so there are no compare links.
 
-## Unreleased (on top of 1.1.10 build 19)
+## Unreleased (on top of 1.1.10 build 20)
 
 ### Features
 
@@ -40,6 +40,7 @@ tags, so there are no compare links.
 
 ### Internal
 
+- **CHANGELOG**: regenerate for 1.1.10 (build 19) **(fork)**
 - **gitignore**: agent-session state (.lore.json / .lore.md) **(fork)**
 - **README**: put the macOS / iPad-only warning at the top **(fork)**
 - **README**: credit the upstream author, and describe the fork's additions as UX **(fork)**
@@ -52,6 +53,12 @@ tags, so there are no compare links.
 - keep the build script from choking on its own log **(fork)**
 - **README**: tighter wording for the patch filter bullet **(fork)**
 - document the library browser's categories, stars and tags **(fork)**
+
+## [1.1.10] - 2026-12-03 · build 20
+
+### Features
+
+- find nested banks again on Windows (browser highlight, < >)
 
 ## [1.1.10] - 2026-11-29 · build 19
 
