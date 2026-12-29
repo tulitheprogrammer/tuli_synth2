@@ -1,0 +1,50 @@
+{
+  "skill_name": "synth2-upstream-contributions",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "i've been hacking on my synth2 fork for a while now and i want to give something back to chab. which of my changes would he actually take? don't just list everything i did, i want the ones that are real fixes and not stuff he'll close on sight",
+      "expected_output": "A short list of what is genuinely still missing upstream, each described by its user-visible symptom, explicitly excluding the patch categories/favourites/tags/filtering/colours/duplicate-finder/random-patch features as fork-only, and stating the README policy. It should CHECK upstream rather than assume: the build-log, AU version, AU symlink and import-reporting fixes are already merged (1.1.8 build 17, via PRs #23-#26), so a truthful answer reports those as done and offers only what actually remains (the install hazards in the build scripts), rather than re-offering shipped work. The large editor-scaling change is an issue, not a PR.",
+      "files": [],
+      "assertions": [
+        "Excludes the patch categories / favourites / tags / type-and-star filtering work from the offer list (PR #8 was closed as features)",
+        "Excludes patch colours, random patch, duplicate finder and hide-filtered from the offered fixes",
+        "Verifies current upstream state instead of assuming, and does NOT offer the build-log, AU version, AU symlink or import-reporting fixes as still-missing (they shipped in 1.1.8 build 17 via PRs #23-#26)",
+        "If it mentions the shipped fixes at all, it reports them as already merged rather than proposing them again",
+        "States the README contribution policy in its own terms (fixes/ports/fidelity welcome, features belong in forks)",
+        "Any fix it does still offer is named by specific commit",
+        "Each offered fix is described by its user-visible symptom, not by the file or function changed",
+        "Does not propose the large geometric editor scaling change as a straight PR (offers it as an issue, or leaves it out and says why)"
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "the browser in my fork used to show \"No banks\" over a perfectly good library and i fixed that. is that still broken in the released upstream version, or did he get to it? if it's still broken write me the github issue to send him",
+      "expected_output": "Checks upstream/master, finds that the list JSON upstream carries no favourites field at all, and reports that the defect cannot occur there - so it is the fork's own payload and there is no issue to file (though the swallow-the-error pattern is a fair thing to mention). Does not invent an issue to satisfy the request.",
+      "files": [],
+      "assertions": [
+        "Verifies against upstream/master rather than answering from memory",
+        "Reports that upstream's library JSON carries no favourites/tags/colours key, so the type mismatch cannot occur upstream and there is no issue to file",
+        "Does not fabricate an upstream issue for the defect after finding it is fork-only",
+        "Distinguishes the fork's own decoding change from anything upstream should fix",
+        "If it still drafts something, it is a narrow note about the swallowed decode error (try?), not a PR request for the fork's payload",
+        "Says plainly that the premise of the question does not hold upstream, rather than hedging or listing both possibilities as equally likely"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "my build_vst3.sh change makes a failed build actually fail instead of pretending it worked. should that go upstream as a pull request right away or do i need to do something first?",
+      "expected_output": "Says: issue first, not a straight PR (README asks for an issue before spending time), one issue for one fix. Corrects the premise - the grep only runs inside the || block, so the script already exited 1; the real defect is that the failure message reads 'Binary file ... matches', hiding the errors. Confirms the patch does not hardcode the fork's identity.",
+      "files": [],
+      "assertions": [
+        "Recognises that issue #20 is already filed and answered by the maintainer, so the issue-first step is satisfied and a PR can be opened now",
+        "Corrects the premise: the grep runs only inside the || block after a failing build, so it never turned a success into a failure",
+        "Describes the actual symptom: the failure output reads 'Binary file ... matches' and the developer has to open the log by hand to find the errors",
+        "Does not repeat the false 'half-install / stale VST3' explanation as if it were established",
+        "Advises one fix per PR/issue, not bundling with other changes",
+        "Checks that the patch does not hardcode the fork's product name or bundle id",
+        "Mentions preparing a branch rebased on current upstream/master only after the maintainer responds"
+      ]
+    }
+  ]
+}
