@@ -5,8 +5,19 @@ rules, architecture contracts, build / test commands, and the MEASURED facts
 about the original Synth1 (do not rediscover them). History lives in git;
 keep this file current, not chronological.
 
+## Language & Communication
+- Always respond, explain, and write code comments strictly in English.
+
+## Project Guidelines
+- Follow the architectural boundaries defined in `lat.md/`.
+- Repo-specific procedures live in `.agents/skills/`:
+  - `synth2-change-workflow` — every change starts as an issue and lands through a PR.
+  - `synth2-fork-maintenance` — sync upstream, build/install, changelog.
+  - `synth2-upstream-contributions` — what belongs upstream at chab/oxo_synth2.
+
 ## Rules
 
+- Follow the architectural boundaries defined in `lat.md/`.
 - CLEAN ROOM: the original Synth1 is studied ONLY through its audio output
   and its published AU interface (`tools/s1ref`). Never disassemble /
   decompile the binary, never copy its artwork (e.g. its panel bitmap
@@ -28,12 +39,9 @@ keep this file current, not chronological.
   anchor moves).
 - Commit at every significant step; messages = subject + body, no AI
   attribution trailers. Filter build / test output, never dump full logs.
-- CHANGE TRACKING: every change starts as a GitHub issue (use the
-  "Change request" template). Work on a focused branch, open a pull request
-  that links the issue with `Closes #N`, and merge to `master` only through
-  that PR — never push directly to `master`. The PR should list what was
-  validated (tests, build, snapshots). This gives every change a tracked
-  issue and reviewable history; do not skip it for "small" changes.
+- CHANGE TRACKING: use the `synth2-change-workflow` skill (`.agents/skills/`):
+  every change starts as a GitHub issue, lands through a PR that links it
+  with `Closes #N`, and never pushes directly to `master`.
 
 ## What this is
 
@@ -262,31 +270,12 @@ the iPad plist `OxoSynth2AudioUnit/Info.plist` still carries it by hand.
 ## Builds and tests
 
 - `./build_vst3.sh` → builds and installs `OxoSynth2.vst3` + `Oxo
-  Synth2.component` into ~/Library/Audio/Plug-Ins. The AUv2 arrives with
-  its `Contents/Resources/plugin.vst3` symlink replaced by a real copy of
-  the VST3 (re-signed adhoc inner-out): rsync would otherwise install a
-  link into the build tree, which breaks when the checkout moves and fails
-  a strict code seal. `--no-install` = build
-  only. `--global` = the VST3 into `/Library/Audio/Plug-Ins/VST3` and the
-  AU still into `~/Library/Audio/Plug-Ins/Components`: a `Components`
-  folder that is a symlink onto an exFAT volume (some setups, incl. this
-  machine's global one) is NOT scanned by AudioComponentRegistrar — 48
-  bundles there, 4 registered — so the AU would never load from it.
-  Both places get an AppleDouble hazard: exFAT cannot store xattrs, so the
-  driver writes `._NAME` sidecars into the bundle as it is created
-  (`rsync --exclude` and `ditto --noextattr` cannot stop it: they appear
-  on write). Those unsigned files break the code seal, so `seal_bundle`
-  purges them, signs, and purges AGAIN — signing itself re-creates
-  `._CodeResources`. A missed second purge shows up as
-  `file added: … ._Info.plist` from `codesign --verify`.
-  `moduleinfo.json` (in `Contents/Resources/`) is regenerated when it is
-  missing or 0 bytes: the SDK's post-build step writes it inside the
-  bundle and an incremental Xcode build can skip that. Validator 47/47
-  (`OxoSynth2VST3/build/bin/Release/validator
-  <bundle>`; run it with `HOME=$(mktemp -d)` to keep your library out of
-  it), `auval -v aumu OXS2 OXOM`.
-  <bundle>`; run it with `HOME=$(mktemp -d)` to keep your library out of
-  it), `auval -v aumu OXS2 OXOM`.
+  Synth2.component` into ~/Library/Audio/Plug-Ins. `--no-install` = build
+  only; `--global` and this machine's install layout are documented in the
+  `synth2-fork-maintenance` skill (`references/repo-facts.md`). Validator
+  47/47 (`OxoSynth2VST3/build/bin/Release/validator <bundle>`; run it with
+  `HOME=$(mktemp -d)` to keep your library out of it), `auval -v aumu OXS2
+  OXOM` (fork: `S2S3` / `OXOM`).
 - iPad: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
   xcodebuild -project OxoSynth2.xcodeproj -scheme OxoSynth2AudioUnit
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
