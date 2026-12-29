@@ -40,8 +40,12 @@ pull request. `master` is protected; never push directly to it.
      --head <branch> --assignee @me ...
    ```
 
-5. **Merge.** Wait for checks to pass, then merge the PR (squash) and
-   delete the branch. Sync the local default branch.
+5. **Merge.** Wait for checks to pass, then merge the PR and delete the
+   branch. Sync the local default branch. Use a **merge commit**
+   (`--merge`) for fork branches that carry upstream history
+   (`upstream/master` merges): squashing them flattens upstream commits and
+   breaks `upstream/master` ancestry on `master`. Ordinary fix branches may
+   be squashed.
 
 6. **Confirm.** Verify the issue closed; if not, close it and add a short
    closing comment with the merged PR link and verification status.
