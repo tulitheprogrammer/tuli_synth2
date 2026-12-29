@@ -288,6 +288,12 @@ this repository claims any of his work as the fork author's.
 
 </details>
 
+## MTS-ESP
+
+On desktop, enable **Menu → MTS-ESP** to follow a running MTS-ESP source. Synth2 uses the note's incoming MIDI channel for tuning, including arpeggiator output. Without a source, notes use 12-tone equal temperament.
+
+The toggle starts off on fresh installs. Changing it sets the default for new instances. DAW projects save it per instance and older projects open with it off.
+
 ## Building
 
 Get the sources with their submodules (Steinberg's VST3 SDK, Apple's

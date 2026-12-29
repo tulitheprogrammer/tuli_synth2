@@ -14,6 +14,7 @@
 // (ParseSy1 reads only ver= and color=):
 //   oxo.editorZoom=<n>  the editor's size, 10000 = its 100% (OXO_EDITOR_ZOOM_100)
 //   oxo.skin=<2D|3D>    active panel skin: classic flat 2D or rack hardware 3D
+//   oxo.mtsEsp=1       desktop MTS-ESP enabled (omitted when off)
 // Unknown oxo. lines (a later version's) are kept and written back. A
 // version above 4 is read as v4: the header never changes again.
 
@@ -34,6 +35,7 @@ inline constexpr uint32_t kStateVersion = 4;
 inline constexpr std::string_view kSessionPrefix = "oxo.";
 inline constexpr std::string_view kEditorZoomKey = "oxo.editorZoom";
 inline constexpr std::string_view kSkinKey = "oxo.skin";
+inline constexpr std::string_view kMtsEspKey = "oxo.mtsEsp";
 
 struct PluginState {
     s2::Sy1Patch patch;
@@ -43,6 +45,7 @@ struct PluginState {
     uint32_t editorZoom = 0; // ditto: this instance's editor size, 10000 = 100%, 0 = never set
     std::string skin; // ditto: "2D" (flat) or "3D" (rack hardware), "" = default 2D
     std::string otherSession; // a later version's oxo. lines, kept as read ("k=v\n"...)
+    bool mtsEsp = false;
 };
 
 inline std::vector<uint8_t> EncodeState(const PluginState &state) {
@@ -62,15 +65,17 @@ inline std::vector<uint8_t> EncodeState(const PluginState &state) {
     std::string session;
     if (state.editorZoom) session += std::string(kEditorZoomKey) + "=" + std::to_string(state.editorZoom) + "\n";
     if (!state.skin.empty()) session += std::string(kSkinKey) + "=" + state.skin + "\n";
+    if (state.mtsEsp) session += std::string(kMtsEspKey) + "=1\n";
     session += state.otherSession;
     out.insert(out.end(), session.begin(), session.end());
     return out;
 }
 
 // The oxo. lines of a chunk's text (the first line is the patch name).
-inline void ReadSession(std::string_view text, PluginState &state) {
+inline void ReadSession(std::string_view text, PluginState &state, bool readMtsEsp) {
     state.editorZoom = 0;
     state.skin.clear();
+    state.mtsEsp = false;
     state.otherSession.clear();
     for (bool first = true; !text.empty(); first = false) {
         const size_t eol = text.find_first_of("\r\n");
@@ -86,13 +91,16 @@ inline void ReadSession(std::string_view text, PluginState &state) {
         } else if (line.substr(0, eq) == kSkinKey) {
             const std::string_view value = line.substr(eq + 1);
             if (value == "2D" || value == "3D") state.skin.assign(value);
+        } else if (readMtsEsp && line.substr(0, eq) == kMtsEspKey) {
+            state.mtsEsp = line.substr(eq + 1) == "1";
         } else {
             state.otherSession.append(line).append("\n");
         }
     }
 }
 
-inline bool DecodeState(const uint8_t *data, size_t size, PluginState &state) {
+// AUv3 preserves desktop MTS-ESP as an opaque session line.
+inline bool DecodeState(const uint8_t *data, size_t size, PluginState &state, bool readMtsEsp = false) {
     size_t at = 0;
     const auto u32 = [&](uint32_t &v) {
         if (size - at < 4) return false;
@@ -117,7 +125,7 @@ inline bool DecodeState(const uint8_t *data, size_t size, PluginState &state) {
     const std::string_view text(reinterpret_cast<const char *>(data) + at, size - at);
     state.patch = s2::ParseSy1(text);
     state.patch.name = s2::LegacyToUtf8(state.patch.name);
-    ReadSession(text, state);
+    ReadSession(text, state, readMtsEsp);
     return true;
 }
 
