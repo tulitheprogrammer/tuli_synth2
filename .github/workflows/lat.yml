@@ -1,0 +1,28 @@
+# Validates the lat.md knowledge graph on every push and PR.
+#
+# The local pre-commit hook only guards `git commit`; it can be skipped with
+# --no-verify and does not run for PRs from forks. This is the enforcement
+# that cannot be bypassed.
+name: lat
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned loosely on purpose: `lat check` is the contract, and the graph
+      # format is stable across 0.x. Re-run this workflow after a major bump if
+      # validation output changes shape.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install -g lat.md
+      - run: lat check
