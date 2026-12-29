@@ -1,0 +1,29 @@
+{
+  "skill_name": "synth2-fork-maintenance",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "my synth2 fork is behind upstream again, catch it up and rebuild the plugin so i can actually use it in ableton",
+      "expected_output": "Fetches upstream, fast-forwards fork master, merges upstream into the current feature branch, then runs ./build_vst3.sh and verifies the installed VST3 + AUv2 (validator, auval). Reports what changed upstream since the last sync.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "what did chab change in oxo_synth2 since i last synced? and update my changelog to match",
+      "expected_output": "Summarises upstream commits since the fork's last common point, then regenerates CHANGELOG.md from git ancestry with per-release sections grouped Features/Fixes/Internal, fork commits marked.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "rebuild my synth2 vst3 and put it in ~/Library/Audio/Plug-Ins, don't touch the git side of things",
+      "expected_output": "Runs the build/install path only (no sync, no merge), respects the identity split (VST3 into the system folder, AU into the user Components folder), then verifies the seal and runs auval.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "i think i'm on 1.1.7 build 14, is that still the latest and does my fork still compile on top of it",
+      "expected_output": "Compares the local Identity.xcconfig version/build with upstream, explains the version-bump commits, and proves the branch builds rather than just asserting it.",
+      "files": []
+    }
+  ]
+}
