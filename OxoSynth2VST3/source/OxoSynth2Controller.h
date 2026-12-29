@@ -42,17 +42,21 @@ public:
     void GroupEdit(bool begin) override { begin ? startGroupEdit() : finishGroupEdit(); }
     void PatchNameChanged(const std::string &name) override;
     void ProgramChanged(const s2::LibraryProgram &program) override;
+    void ProgramLibraryRefresh() override;
+    void ProgramPositionChanged(const s2::ProgramPosition &position, bool resetBankSelect) override;
     void ThemeChanged(const std::string &theme) override;
     void SkinChanged(const std::string &skin) override;
     void EditorZoomChanged(int32_t zoom) override;
-    int32_t MidiCC(int id) override { return id >= 0 && id < s2::kParamCount ? learnCc_[size_t(id)] : 0; }
+    int32_t MidiCC(int id) override { return id >= 0 && id < s2::kMidiLearnCount ? learnCc_[size_t(id)] : 0; }
     void SetMidiCC(int id, int32_t cc) override;
     int32_t LastCC() override;
     uint64_t VoiceStates() override;
     void AllNotesOff() override;
-    bool ProgramBankChanged(const s2::ProgramBankValues &values) override;
+    bool ProgramBankChanged(const s2::ProgramBankValues &values, const std::string &bankToken) override;
     bool ProgramChangeOn() override { return programChangeOn_; }
     void SetProgramChangeOn(bool on) override;
+    int32_t MtsEsp() const override { return mtsEsp_; }
+    void SetMtsEsp(bool on) override;
 
     OBJ_METHODS(OxoSynth2Controller, EditControllerEx1)
     DEFINE_INTERFACES
@@ -63,6 +67,7 @@ public:
 private:
     s2::MidiLearnTable learnCc_{};
     bool programChangeOn_ = false; // menu > Program change (per-user preference)
+    bool mtsEsp_ = false; // per instance, seeded from settings.json
 };
 
 } // namespace oxo

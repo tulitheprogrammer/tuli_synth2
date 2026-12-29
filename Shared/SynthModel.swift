@@ -106,9 +106,16 @@ public protocol SynthHost: AnyObject {
     /// Menu > Program change: MIDI program changes played (true) or
     /// ignored; a per-user preference, saved by the wrapper.
     var programChange: Bool { get set }
+    var mtsEsp: Bool? { get }
+    func setMtsEsp(_ on: Bool)
     /// Menu > Invert mouse wheel (mac only): value wheels turn the other
     /// way; a per-user preference shared by every instance.
     var invertWheel: Bool { get set }
+}
+
+public extension SynthHost {
+    var mtsEsp: Bool? { nil }
+    func setMtsEsp(_ on: Bool) {}
 }
 
 /// The voice grid's feed, apart from SynthModel so a 30 Hz change only
@@ -299,6 +306,11 @@ final class SynthModel: ObservableObject {
     static let volumeID = 99
     /// Everything polled into `values`: the patch + the volume.
     static let hostParamCount = 100
+    /// MIDI-learn targets after the 99 patch parameters: the volume (99)
+    /// and the previous / next patch actions (EngineCore/MidiLearn.hpp).
+    static let prevPatchID = 100
+    static let nextPatchID = 101
+    static let learnCount = 102
 
     @Published private(set) var values: [Int]
     @Published private(set) var patchName: String
@@ -472,6 +484,15 @@ final class SynthModel: ObservableObject {
             flash(programChange ? "program change: on" : "program change: off")
         }
     }
+    @Published private(set) var mtsEsp: Bool?
+
+    func setMtsEsp(_ on: Bool) {
+        guard mtsEsp != nil, mtsEsp != on else { return }
+        mtsEsp = on
+        host.setMtsEsp(on)
+        flash(on ? "mts-esp: on" : "mts-esp: off")
+    }
+
     /// Menu > Invert mouse wheel (checkmark): knobs, buttons and displays
     /// turn the other way (on top of `deviceDeltaY`, for what macOS does
     /// not report: wheel reversers, VMs); scrolled lists are not affected.
@@ -514,9 +535,10 @@ final class SynthModel: ObservableObject {
     init(host: SynthHost) {
         self.host = host
         values = (0..<Self.hostParamCount).map { host.value($0) }
-        learnTable = (0..<Self.paramCount).map { host.midiCC($0) }
+        learnTable = (0..<Self.learnCount).map { host.midiCC($0) }
         patchName = host.patchName
         programChange = host.programChange
+        mtsEsp = host.mtsEsp
         invertWheel = host.invertWheel
         serial = host.patchSerial
         palette = ThemePalette(stateText: host.themeText) ?? ThemeStore.shared.startPalette()
@@ -580,6 +602,8 @@ final class SynthModel: ObservableObject {
         if loading { libraryScan = host.libraryScanProgress }
         let invert = host.invertWheel
         if invert != invertWheel { invertWheel = invert }
+        let mts = host.mtsEsp
+        if mts != mtsEsp { mtsEsp = mts }
         let voiceStates = host.voiceStates
         if voiceStates != voices.states { voices.states = voiceStates }
         let now = Date()
@@ -722,7 +746,7 @@ final class SynthModel: ObservableObject {
             exitLearn()
         } else {
             showBrowser = false
-            learnTable = (0..<Self.paramCount).map { host.midiCC($0) }
+            learnTable = (0..<Self.learnCount).map { host.midiCC($0) }
             learnActive = true
             learnSelection = nil
         }
@@ -748,8 +772,8 @@ final class SynthModel: ObservableObject {
     /// A CC arrived (any channel): assign it to the armed control while
     /// learn mode is on; re-learning replaces the previous CC.
     private func incomingCC(_ cc: Int) {
-        // CC 1..119 = s2::IsLearnableCC (120..127: channel mode messages, e.g. a host's All Notes Off on stop)
-        guard learnActive, let id = learnSelection, (1...119).contains(cc), learnTable[id] != cc else { return }
+        // s2::IsLearnableCC: CC 1..119 except CC 32 (Bank Select LSB); CC 0 is Bank Select MSB, 120..127 are channel mode.
+        guard learnActive, let id = learnSelection, (1...119).contains(cc), cc != 32, learnTable[id] != cc else { return }
         host.setMidiCC(id, cc)
         learnTable[id] = cc
         flash("MIDI LEARN: \(host.name(id)) = CC \(cc)")
@@ -1047,7 +1071,7 @@ final class SynthModel: ObservableObject {
         currentProgram = slot
         loadedBankID = banks[bank].id
         poll()
-        flash(String(format: "written to %02d:%@ %03d", bank, banks[bank].leafName, slot + 1))
+        flash(String(format: "written to %02d:%@ %03d", bank + 1, banks[bank].leafName, slot + 1))
         return true
     }
 
@@ -1141,7 +1165,7 @@ final class SynthModel: ObservableObject {
     /// shown, the loaded program stays.
     func copyPatch(bank: Int, slot: Int, to: Int) {
         guard bank < banks.count, to < banks.count else { return }
-        let target = String(format: "%02d:%@", to, banks[to].leafName)
+        let target = String(format: "%02d:%@", to + 1, banks[to].leafName)
         let s = host.copyPatch(bank: bank, slot: slot, to: to)
         loadLibrary()
         switch s {

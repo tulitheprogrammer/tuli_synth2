@@ -62,7 +62,7 @@ struct BottomBar: View {
         guard let b = model.loadedBank ?? model.currentBank, b < model.banks.count else {
             return "click here to browse banks"
         }
-        return String(format: "%02d:%@", b, model.banks[b].leafName)
+        return String(format: "%02d:%@", b + 1, model.banks[b].leafName)
     }
 
     private var lcd: some View {
@@ -82,7 +82,9 @@ struct BottomBar: View {
                 .place(10, 6, 328, 26)
             HStack(spacing: 4) {
                 PanelButton(title: "◀", width: 36, height: 20) { model.step(-1) }
+                    .learnable(model, SynthModel.prevPatchID)
                 PanelButton(title: "▶", width: 36, height: 20) { model.step(1) }
+                    .learnable(model, SynthModel.nextPatchID)
             }
             .place(348, 9, 76, 20)
             Text(model.readout ?? bankLine)
@@ -112,6 +114,9 @@ struct BottomBar: View {
             Divider()
             Button(model.learnActive ? "Exit MIDI Learn" : "MIDI Learn") { model.toggleLearn() }
             Toggle("Program change", isOn: $model.programChange)
+            if model.mtsEsp != nil {
+                Toggle("MTS-ESP", isOn: Binding(get: { model.mtsEsp ?? false }, set: model.setMtsEsp))
+            }
             Button("All notes off") { model.allNotesOff() }
             Divider()
             // = the logo menu's two columns (sizes: only where the editor
@@ -574,12 +579,12 @@ struct PatchBrowserView: View {
         let info = model.banks[b]
         let selected = !newUserBank && !model.showingAllBanks && b == model.currentBank
         let locked = model.writing && info.readOnly // the write dialog can't pick it
-        let number = String(format: "%02d:", b)
+        let number = String(format: "%02d:", b + 1)
         let filterMiss = model.hasActiveFilter && model.matchCount(bank: b) == 0
         // Filtered: how many still match, so a dimmed bank says why.
         let count = model.hasActiveFilter ? "\(model.matchCount(bank: b))/\(info.count)" : "\(info.count)"
         return bankLabel(number + info.leafName, tip: number + info.name, count: count, selected: selected)
-        .overlay(Rectangle().strokeBorder(theme.displayText, lineWidth: dropBank == b ? 1.5 : 0))
+        .overlay(Rectangle().strokeBorder(theme.displayText, lineWidth: dropBank == b ? 1.5 * scale : 0))
         .opacity(locked ? 0.35 : filterMiss ? 0.45 : 1)
         .contentShape(Rectangle())
         .onTapGesture {
